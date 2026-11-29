@@ -1,7 +1,7 @@
 import { esc } from './escape';
 
 /** Width of the white card's content area, in px. */
-const CONTENT_WIDTH = 552;
+const CONTENT_WIDTH = 520;
 const GAP = 8;
 const SPACER = `font-size:0;line-height:0`;
 

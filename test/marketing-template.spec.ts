@@ -23,9 +23,10 @@ describe('marketing template rendering', () => {
     expect(subject).toBe('Autumn sale');
     expect(html).toContain('Autumn sale');
     expect(html).toContain('Everything is 20% off.');
-    expect(html).toContain('#452175');
+    expect(html).toContain('background:#4A2373');
     expect(html).toContain('Georgia');
-    expect(html).toContain('logo.jpeg');
+    expect(html).toContain('/images/email/logo.png');
+    expect(html).toContain('All rights reserved.');
     expect(html).not.toMatch(/<img[^>]*cdn\.example\.com/);
   });
 

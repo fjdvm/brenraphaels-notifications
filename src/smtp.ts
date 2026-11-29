@@ -9,6 +9,8 @@ export interface OutgoingMessage {
   to: string;
   subject: string;
   html: string;
+  /** The plain-text alternative, for clients that do not show HTML. */
+  text?: string;
 }
 
 export const SEND_TIMEOUT_MS = 30_000;
@@ -51,6 +53,7 @@ export async function sendViaSmtp(
         to: message.to,
         subject: message.subject,
         html: message.html,
+        ...(message.text ? { text: message.text } : {}),
         messageId: message.messageId,
       }),
       timeout,
