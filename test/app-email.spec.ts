@@ -92,6 +92,9 @@ describe('delivery', () => {
     expect(email.subject).toBe('Welcome aboard');
     expect(email.html).toContain('Your account is ready.');
     expect(email.html).toContain('href="https://hrms.example.com"');
+    expect(email.html).toContain('background:#4A2373');
+    expect(email.html).toContain('>HRMS</p>');
+    expect(email.text).toContain('Open HRMS: https://hrms.example.com');
 
     const record = (await (await h.getEmail(id)).json()) as any;
     expect(record).toMatchObject({ status: 'sent', attempts: 1 });

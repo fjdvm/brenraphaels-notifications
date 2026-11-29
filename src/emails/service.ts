@@ -163,7 +163,9 @@ async function deliverLockedEmail(
       throw new PermanentFailure(`Unknown template ${email.template}`);
     let content;
     try {
-      content = template.render(JSON.parse(email.values));
+      content = template.render(JSON.parse(email.values), {
+        app: email.sendingApp,
+      });
     } catch (err) {
       throw new PermanentFailure(
         `Could not render: ${err instanceof Error ? err.message : String(err)}`,
@@ -177,6 +179,7 @@ async function deliverLockedEmail(
       to: email.recipient,
       subject: content.subject,
       html: content.html,
+      text: content.text,
     });
   } catch (err) {
     const failure = classifyFailure(err);

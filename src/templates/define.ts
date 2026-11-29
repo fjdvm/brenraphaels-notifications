@@ -4,7 +4,11 @@ export interface EmailTemplate<S extends z.ZodType = z.ZodType> {
   name: string;
   category: 'app' | 'marketing';
   schema: S;
-  render(values: z.infer<S>): { subject: string; html: string };
+  /** `context.app` is the sending App, for defaults such as the hero's label. */
+  render(
+    values: z.infer<S>,
+    context?: { app?: string },
+  ): { subject: string; html: string; text?: string };
 }
 
 export function defineTemplate<S extends z.ZodType>(
