@@ -153,6 +153,9 @@ ws.onopen = () => refetchOrders();`
 { id:'post-orders-changed', title:'Signal Staff Orders', method:'POST', path:'/orders/changed', role:'token', intro:'Ecommerce publishes JSON {} after committing an Order change, through /notifications/orders/changed at the gateway (ECOM Caller only). The service requires its bearer token and rejects nonempty payloads. Returns connected, counting every reached Staff socket. Log failures without failing the committed change.',
   example:`curl -X POST "$BASE_URL/orders/changed" -H "Authorization: Bearer $API_TOKEN" -H "Content-Type: application/json" -d '{}'`
 },
+{ id:'post-staff-changed', title:'Signal Staff Tickets or Customers', method:'POST', path:'/staff/changed', role:'token', intro:'Ecommerce or CREOMS publishes {topic: "tickets"} or {topic: "customers"} after committing a change, through /notifications/staff/changed at the gateway (ECOM or CRMS Caller). Every Staff Orders socket receives only {type: "tickets.changed"} or {type: "customers.changed"}; pages refetch through their own permission checks. No record, id, storage or replay; any other field is refused. Log failures without failing the committed change.',
+  example:`curl -X POST "$BASE_URL/staff/changed" -H "Authorization: Bearer $API_TOKEN" -H "Content-Type: application/json" -d '{"topic":"tickets"}'`
+},
 { id:'get-stock-staff-live', title:'Staff stock', method:'GET', path:'/stock/staff/live', role:'open', intro:'Gateway-only, with userId. CREOMS checks the signed-in User is Staff with the Orders Module and requests a Live ticket with channel: staff-stock, using its CRMS Caller key. Connect through /notifications/stock/staff/live?ticket=PASS. Every Staff socket receives {type: stock.changed, sizeId}. Orders, Customer and inbox channels cannot join. No storage or replay: refetch stock on connect. Non-WebSocket requests answer 426.',
   example:`const ws = new WebSocket("wss://YOUR_GATEWAY/notifications/stock/staff/live?ticket=PASS");`
 },

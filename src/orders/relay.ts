@@ -43,6 +43,14 @@ export function publishStaffOrdersChanged(env: Env) {
   });
 }
 
+/** Tells every Staff socket that a list changed; pages refetch it through their own permission checks. */
+export function publishStaffChanged(env: Env, topic: 'tickets' | 'customers') {
+  return staffHub(env).fetch('http://hub/push', {
+    method: 'POST',
+    body: JSON.stringify({ type: `${topic}.changed` }),
+  });
+}
+
 // A room of its own, so Staff stock sockets never share the Orders signal.
 const stockHub = (env: Env) =>
   env.ORDER_HUB.get(env.ORDER_HUB.idFromName(JSON.stringify(['staff-stock'])));

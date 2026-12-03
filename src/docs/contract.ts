@@ -4,6 +4,7 @@ import {
   orderConnectQuery,
   publishOrderEvent,
   publishStockChanged,
+  publishStaffChanged as publishStaffChangedBody,
 } from '../orders/schemas';
 import {
   appEmailRequest,
@@ -278,6 +279,21 @@ export const routes = {
       schema: z.object({ connected: z.number().int().nonnegative() }),
     },
     errors: [],
+  },
+  publishStaffChanged: {
+    method: 'post',
+    path: '/staff/changed',
+    summary:
+      'Signal every connected Staff Orders socket that the Tickets or Customers list changed',
+    auth: 'token',
+    body: publishStaffChangedBody,
+    success: {
+      status: 200,
+      description:
+        'Sockets receive only {type: "tickets.changed"} or {type: "customers.changed"}; nothing is stored or replayed.',
+      schema: z.object({ connected: z.number().int().nonnegative() }),
+    },
+    errors: [400, 401],
   },
   staffStockLive: {
     method: 'get',

@@ -19,6 +19,7 @@ import {
   publishToOrders,
   connectToStaffOrders,
   publishStaffOrdersChanged,
+  publishStaffChanged,
   connectToStaffStock,
   publishStaffStockChanged,
 } from './orders/relay';
@@ -26,6 +27,7 @@ import {
   orderConnectQuery,
   publishOrderEvent,
   publishStockChanged,
+  publishStaffChanged as publishStaffChangedBody,
 } from './orders/schemas';
 import { connectToRoom } from './conversations/connect';
 import { connectToHub, pushToUser } from './live/push';
@@ -93,6 +95,7 @@ app.use('/live', requireGateway);
 app.use('/orders/live', requireGateway);
 app.use('/orders/events', requireToken);
 app.use('/orders/changed', requireToken);
+app.use('/staff/changed', requireToken);
 app.use('/orders/staff/live', requireGateway);
 app.use('/stock/staff/live', requireGateway);
 app.use('/stock/changed', requireToken);
@@ -408,6 +411,15 @@ app.post('/orders/changed', async (c) => {
     .safeParse(await c.req.json().catch(() => undefined));
   if (!parsed.success) return invalid(c, parsed.error);
   return publishStaffOrdersChanged(c.env);
+});
+
+// Tickets and Customers lists, on the same Staff room as Orders. Nothing is stored.
+app.post('/staff/changed', async (c) => {
+  const parsed = publishStaffChangedBody.safeParse(
+    await c.req.json().catch(() => undefined),
+  );
+  if (!parsed.success) return invalid(c, parsed.error);
+  return publishStaffChanged(c.env, parsed.data.topic);
 });
 
 // Only the gateway may admit Staff; it issues this channel only for CRMS.
