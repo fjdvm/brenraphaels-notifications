@@ -334,6 +334,26 @@ export const routes = {
     success: { status: 101, description: 'Switching to WebSocket.' },
     errors: [400, 401, 404, 426],
   },
+  conversationPost: {
+    method: 'post',
+    path: '/conversations/:ticketId/messages',
+    summary:
+      "Relay an AI auto-reply, already saved by the storefront, to everyone in a Ticket's Conversation",
+    auth: 'token',
+    body: z
+      .object({
+        id: z.string().min(1).max(128),
+        text: z.string().min(1).max(2000),
+      })
+      .strict(),
+    success: {
+      status: 200,
+      description:
+        'Sockets receive a message from {userId: "assistant", role: "Assistant"}; nothing is stored or replayed.',
+      schema: z.object({ delivered: z.number().int().nonnegative() }),
+    },
+    errors: [400, 401, 404],
+  },
   openapi: {
     method: 'get',
     path: '/openapi.json',
