@@ -19,3 +19,7 @@ export const stockChanged = z
   .object({ type: z.literal('stock.changed'), sizeId: id })
   .strict();
 export const publishStockChanged = z.object({ sizeId: id }).strict();
+
+// Other Staff lists (Tickets, Customers) share the Staff Orders room. Topic only: never a record or its id.
+export const staffTopic = z.enum(['tickets', 'customers']);
+export const publishStaffChanged = z.object({ topic: staffTopic }).strict();

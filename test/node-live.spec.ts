@@ -128,6 +128,38 @@ it('broadcasts only a payload-free orders.changed signal to every Staff socket, 
   expect(colleague.messages).toHaveLength(1);
 });
 
+it('signals Staff sockets that Tickets or Customers changed, never with data', async () => {
+  const h = await setup();
+  const signal = (body: unknown, token = 'test-token-0123456789') =>
+    globalThis.fetch(`${h.base}/staff/changed`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${token}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+  const staff = await h.connect('/orders/staff/live?userId=staff-1');
+  const customer = await h.connect('/orders/live?userId=staff-1');
+  let received = once(staff.socket, 'message');
+  expect(await (await signal({ topic: 'tickets' })).json()).toEqual({
+    connected: 1,
+  });
+  await received;
+  received = once(staff.socket, 'message');
+  await signal({ topic: 'customers' });
+  await received;
+  expect(staff.messages.map((m) => JSON.parse(m))).toEqual([
+    { type: 'tickets.changed' },
+    { type: 'customers.changed' },
+  ]);
+  await h.barrier(customer);
+  expect(customer.messages).toEqual([]);
+  expect((await signal({ topic: 'tickets' }, 'wrong')).status).toBe(401);
+  expect((await signal({ topic: 'orders' })).status).toBe(400);
+  expect((await signal({ topic: 'tickets', ticketId: 9 })).status).toBe(400);
+});
+
 it('refuses unauthorised publish and payloads with private Order data', async () => {
   const h = await setup();
   expect((await h.publish({}, 'wrong')).status).toBe(401);
