@@ -68,6 +68,22 @@ export function createLive() {
               return Response.json({
                 connected: broadcast(room, await request.text()),
               });
+            if (
+              kind === 'conversation' &&
+              url.pathname === '/post' &&
+              request.method === 'POST'
+            ) {
+              const members = rooms.get(room) ?? new Set<Socket>();
+              const context = {
+                getWebSockets: () => [...members],
+              } as unknown as DurableObjectState;
+              return new ConversationRoom(
+                context,
+                {},
+                undefined,
+                () => {},
+              ).post(await request.json().catch(() => undefined));
+            }
             if (url.pathname !== '/connect')
               return new Response('Not found', { status: 404 });
             if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket')

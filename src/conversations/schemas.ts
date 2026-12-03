@@ -19,7 +19,10 @@ export const sendMessage = z.object({
   text: z.string().min(1).max(MAX_TEXT_LENGTH),
 });
 
-const person = z.object({ userId: z.string(), role });
+/** The AI assistant cannot connect; only the service posts as it (POST /conversations/:id/messages). */
+const senderRole = z.enum(['Customer', 'Staff', 'Assistant']);
+
+const person = z.object({ userId: z.string(), role: senderRole });
 
 /** Server-to-others: a relayed message. */
 export const relayedMessage = z.object({
@@ -41,8 +44,17 @@ export const messageDelivered = z.object({
 export const presenceEvent = z.object({
   type: z.literal('presence'),
   event: z.enum(['connected', 'disconnected']),
-  ...person.shape,
+  userId: z.string(),
+  role,
 });
+
+/** Server-to-server: a message saved elsewhere (an AI auto-reply), relayed to everyone in the room. */
+export const postMessage = z
+  .object({
+    id: z.string().min(1).max(128),
+    text: z.string().min(1).max(MAX_TEXT_LENGTH),
+  })
+  .strict();
 
 export const conversationError = z.object({
   type: z.literal('error'),

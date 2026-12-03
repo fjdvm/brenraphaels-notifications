@@ -29,12 +29,12 @@ import {
   publishStockChanged,
   publishStaffChanged as publishStaffChangedBody,
 } from './orders/schemas';
-import { connectToRoom } from './conversations/connect';
+import { connectToRoom, postToRoom } from './conversations/connect';
 import { connectToHub, pushToUser } from './live/push';
 import guide from './docs/guide.html';
 import { buildOpenApiDocument } from './docs/openapi';
 import { handleMcp } from './mcp/router';
-import { connectQuery } from './conversations/schemas';
+import { connectQuery, postMessage } from './conversations/schemas';
 import { appEmail } from './templates/app-email';
 import { marketing } from './templates/marketing';
 import {
@@ -100,6 +100,7 @@ app.use('/orders/staff/live', requireGateway);
 app.use('/stock/staff/live', requireGateway);
 app.use('/stock/changed', requireToken);
 app.use('/conversations/:ticketId/live', requireGateway);
+app.use('/conversations/:ticketId/messages', requireToken);
 
 interface EmailRequest {
   to: string;
@@ -388,6 +389,18 @@ app.get('/conversations/:ticketId/live', (c) => {
   const parsed = connectQuery.safeParse(c.req.query());
   if (!parsed.success) return invalid(c, parsed.error);
   return connectToRoom(c.env, ticketId, parsed.data, c.req.raw);
+});
+
+// Bearer token: the storefront relays an AI auto-reply it has already saved.
+// Nothing is stored here; a room with nobody connected drops it.
+app.post('/conversations/:ticketId/messages', async (c) => {
+  const ticketId = c.req.param('ticketId');
+  if (ticketId.length > 128) return c.json({ error: 'Not found' }, 404);
+  const parsed = postMessage.safeParse(
+    await c.req.json().catch(() => undefined),
+  );
+  if (!parsed.success) return invalid(c, parsed.error);
+  return postToRoom(c.env, ticketId, parsed.data);
 });
 
 // The gateway vouches for this Customer. No history is kept for disconnected browsers.

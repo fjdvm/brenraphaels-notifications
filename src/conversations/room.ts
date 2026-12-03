@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   MAX_TEXT_LENGTH,
   connectQuery,
+  postMessage,
   sendMessage,
   type ConversationEvent,
   type Role,
@@ -43,6 +44,9 @@ export class ConversationRoom {
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === '/post' && request.method === 'POST') {
+      return this.post(await request.json().catch(() => undefined));
+    }
     if (url.pathname !== '/connect') {
       return new Response('Not found', { status: 404 });
     }
@@ -71,6 +75,21 @@ export class ConversationRoom {
       event: 'connected',
       ...who,
     });
+  }
+
+  /** Relays a message saved by another service, as the AI assistant, to every connection. */
+  post(body: unknown): Response {
+    const parsed = postMessage.safeParse(body);
+    if (!parsed.success)
+      return Response.json({ error: 'Invalid' }, { status: 400 });
+    const delivered = this.broadcast(null, {
+      type: 'message',
+      id: parsed.data.id,
+      from: { userId: 'assistant', role: 'Assistant' },
+      text: parsed.data.text,
+      sentAt: new Date().toISOString(),
+    });
+    return Response.json({ delivered });
   }
 
   webSocketMessage(ws: WebSocket, data: string | ArrayBuffer) {
@@ -139,7 +158,7 @@ export class ConversationRoom {
   }
 
   /** Sends to every connection except `from`; returns how many received it. */
-  private broadcast(from: WebSocket, event: ConversationEvent) {
+  private broadcast(from: WebSocket | null, event: ConversationEvent) {
     const text = JSON.stringify(event);
     let reached = 0;
     for (const ws of this.ctx.getWebSockets()) {

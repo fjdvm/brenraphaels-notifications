@@ -233,3 +233,47 @@ describe('storage', () => {
     }
   });
 });
+
+describe('AI auto-replies posted by a service', () => {
+  it('relays a saved AI reply to everyone in the room, as the Assistant', async () => {
+    const { h, t, customer, staff } = await room();
+    const res = await h.postJson(`/conversations/${t}/messages`, {
+      id: 'ai-1',
+      text: 'Your order is on the way.',
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ delivered: 2 });
+    for (const s of [customer, staff]) {
+      expect(events(s).at(-1)).toMatchObject({
+        type: 'message',
+        id: 'ai-1',
+        text: 'Your order is on the way.',
+        from: { userId: 'assistant', role: 'Assistant' },
+      });
+    }
+  });
+
+  it('needs the API token and a valid body', async () => {
+    const h = createHarness();
+    const t = ticket();
+    const unauthed = await h.request(
+      `/conversations/${t}/messages`,
+      { method: 'POST', body: JSON.stringify({ id: 'x', text: 'hi' }) },
+      false,
+    );
+    expect(unauthed.status).toBe(401);
+    expect(
+      (await h.postJson(`/conversations/${t}/messages`, { id: 'x' })).status,
+    ).toBe(400);
+  });
+
+  it('cannot be joined as the Assistant', async () => {
+    const h = createHarness();
+    const res = await h.request(
+      `/conversations/${ticket()}/live?userId=a&role=Assistant`,
+      { headers: { 'x-gateway-secret': GATEWAY_SECRET } },
+      false,
+    );
+    expect(res.status).toBe(400);
+  });
+});
